@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GREEN-API Тестовое задание</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            display: flex;
+            gap: 20px;
+        }
+        .left-panel {
+            width: 45%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .right-panel {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+        }
+        .group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            padding: 10px;
+            background-color: #f0f0f0;
+            border: 1px solid #999;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #e0e0e0;
+        }
+        textarea {
+            width: 100%;
+            height: 95vh;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            background-color: #fafafa;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        
+        <div class="group">
+            <input type="text" id="idInstance" placeholder="idInstance" value="">
+            <input type="text" id="apiTokenInstance" placeholder="apiTokenInstance" value="">
+        </div>
+
+        <button onclick="getSettings()">getSettings</button>
+        <button onclick="getStateInstance()">getStateInstance</button>
+
+        <div class="group">
+            <input type="text" id="msgPhone" placeholder="77771234567">
+            <input type="text" id="msgText" placeholder="Hello World!">
+            <button onclick="sendMessage()">sendMessage</button>
+        </div>
+
+        <div class="group">
+            <input type="text" id="filePhone" placeholder="77771234567">
+            <input type="text" id="fileUrl" placeholder="https://my.site.com/img/horse.png">
+            <button onclick="sendFileByUrl()">sendFileByUrl</button>
+        </div>
+
+    </div>
+
+    <div class="right-panel">
+        <label for="responseField" style="margin-bottom: 5px; font-weight: bold;">Ответ:</label>
+        <textarea id="responseField" readonly placeholder="Здесь будет отображаться ответ от API..."></textarea>
+    </div>
+
+    <script>
+        // Функция для вывода ответа на экран в красивом формате JSON
+        function showResponse(data) {
+            document.getElementById('responseField').value = JSON.stringify(data, null, 4);
+        }
+
+        // Вспомогательная функция для получения базовых параметров
+        function getCredentials() {
+            const idInstance = document.getElementById('idInstance').value.trim();
+            const apiTokenInstance = document.getElementById('apiTokenInstance').value.trim();
+            
+            if (!idInstance || !apiTokenInstance) {
+                alert('Пожалуйста, заполните поля idInstance и apiTokenInstance!');
+                return null;
+            }
+            return { idInstance, apiTokenInstance };
+        }
+
+        // 1. Метод getSettings
+        async function getSettings() {
+            const creds = getCredentials();
+            if (!creds) return;
+
+            try {
+                const response = await fetch(`https://api.green-api.com/waInstance${creds.idInstance}/getSettings/${creds.apiTokenInstance}`);
+                const data = await response.json();
+                showResponse(data);
+            } catch (error) {
+                showResponse({ error: error.message });
+            }
+        }
+
+        // 2. Метод getStateInstance
+        async function getStateInstance() {
+            const creds = getCredentials();
+            if (!creds) return;
+
+            try {
+                const response = await fetch(`https://api.green-api.com/waInstance${creds.idInstance}/getStateInstance/${creds.apiTokenInstance}`);
+                const data = await response.json();
+                showResponse(data);
+            } catch (error) {
+                showResponse({ error: error.message });
+            }
+        }
+
+        // 3. Метод sendMessage
+        async function sendMessage() {
+            const creds = getCredentials();
+            if (!creds) return;
+
+            let phone = document.getElementById('msgPhone').value.trim();
+            const text = document.getElementById('msgText').value;
+
+            if (!phone || !text) {
+                alert('Заполните номер телефона и текст сообщения!');
+                return;
+            }
+
+            // Форматируем номер: добавляем @c.us, если пользователь этого не сделал
+            if (!phone.endsWith('@c.us')) {
+                phone = `${phone}@c.us`;
+            }
+
+            try {
+                const response = await fetch(`https://api.green-api.com/waInstance${creds.idInstance}/sendMessage/${creds.apiTokenInstance}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chatId: phone, message: text })
+                });
+                const data = await response.json();
+                showResponse(data);
+            } catch (error) {
+                showResponse({ error: error.message });
+            }
+        }
+
+        // 4. Метод sendFileByUrl
+        async function sendFileByUrl() {
+            const creds = getCredentials();
+            if (!creds) return;
+
+            let phone = document.getElementById('filePhone').value.trim();
+            const url = document.getElementById('fileUrl').value.trim();
+
+            if (!phone || !url) {
+                alert('Заполните номер телефона и ссылку на файл!');
+                return;
+            }
+
+            if (!phone.endsWith('@c.us')) {
+                phone = `${phone}@c.us`;
+            }
+
+            // Извлекаем имя файла из ссылки (требуется для API)
+            const fileName = url.substring(url.lastIndexOf('/') + 1) || "file";
+
+            try {
+                const response = await fetch(`https://api.green-api.com/waInstance${creds.idInstance}/sendFileByUrl/${creds.apiTokenInstance}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        chatId: phone, 
+                        urlFile: url, 
+                        fileName: fileName 
+                    })
+                });
+                const data = await response.json();
+                showResponse(data);
+            } catch (error) {
+                showResponse({ error: error.message });
+            }
+        }
+    </script>
+</body>
+</html>
